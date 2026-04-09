@@ -1,28 +1,32 @@
-import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { CalendarProvider } from '@/contexts/calendar-context';
+import { LocationProvider } from '@/contexts/location-context';
+import { Routes, Route } from 'react-router-dom';
+import { RootLayout } from '@/routes/root-layout';
+import { Dashboard, SettingsRoute } from '@/routes/dashboard';
+import { BookingsLayout, BookingsIndex, BookingDetailRoute } from '@/routes/bookings';
+import { LocationsLayout, LocationsIndex, LocationDetailRoute } from '@/routes/locations';
+import './App.css'
 
 function App() {
   return (
-    <div className="flex min-h-svh items-center justify-center bg-background p-8">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>Calvin</CardTitle>
-          <CardDescription>INNOQ Raumbuchungssystem</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <p className="text-sm text-muted-foreground">
-            Du kannst jetzt mit dem Aufbau der UI
-            beginnen.
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+    <CalendarProvider>
+      <LocationProvider>
+        <Routes>
+          <Route element={<RootLayout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="locations" element={<LocationsLayout />}>
+              <Route index element={<LocationsIndex />} />
+              <Route path=":id" element={<LocationDetailRoute />} />
+            </Route>
+            <Route path="bookings" element={<BookingsLayout />}>
+              <Route index element={<BookingsIndex />} />
+              <Route path=":id" element={<BookingDetailRoute />} />
+            </Route>
+            <Route path="settings" element={<SettingsRoute />} />
+          </Route>
+        </Routes>
+      </LocationProvider>
+    </CalendarProvider>
   )
 }
 
