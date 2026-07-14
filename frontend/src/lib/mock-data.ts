@@ -132,11 +132,13 @@ export function pruefeVerfuegbarkeit(
   datumIso: string,
   start: string,
   ende: string,
+  /** Zusätzliche Belegungen, z.B. bereits abgesendete Buchungen (CLVN-019). */
+  zusatzBelegungen: Belegung[] = [],
 ): Verfuegbarkeitsergebnis {
   const startMin = zuMinuten(start)
   const endeMin = zuMinuten(ende)
 
-  const konflikte = (raum.belegungen ?? []).filter(
+  const konflikte = [...(raum.belegungen ?? []), ...zusatzBelegungen].filter(
     (belegung) =>
       belegung.datum === datumIso &&
       startMin < zuMinuten(belegung.ende) &&

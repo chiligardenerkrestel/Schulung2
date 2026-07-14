@@ -1,20 +1,22 @@
 import { useState } from "react"
 import { format } from "date-fns"
 import { ArrowLeft, CircleCheck, CircleX, MapPin, Users } from "lucide-react"
-import { Link, useParams } from "react-router-dom"
+import { Link, useNavigate, useParams } from "react-router-dom"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { DatumAuswahl } from "@/components/datum-auswahl"
 import { ZeitraumAuswahl, type Zeitraum } from "@/components/zeitraum-auswahl"
 import { cn } from "@/lib/utils"
+import { useBuchungen } from "@/lib/buchungen-context"
 import {
   pruefeVerfuegbarkeit,
   RAEUME,
@@ -24,6 +26,8 @@ import {
 // CLVN-006 — Raumdetails einsehen (von der Raumübersicht aus erreichbar).
 export function RaumDetailsPage() {
   const { raumId } = useParams()
+  const navigate = useNavigate()
+  const { buchungHinzufuegen, getBelegungenByRaum } = useBuchungen()
   const raum = RAEUME.find((r) => r.id === raumId)
   // CLVN-008: heutiges Datum vorausgewählt, bleibt im Buchungsprozess sichtbar.
   const [datum, setDatum] = useState<Date>(() => new Date())
@@ -35,40 +39,76 @@ export function RaumDetailsPage() {
   })
   // CLVN-010: Ergebnis der Verfügbarkeitsprüfung (null = noch nicht geprüft).
   const [ergebnis, setErgebnis] = useState<Verfuegbarkeitsergebnis | null>(null)
+  // CLVN-018/019: Meetingtitel (Pflichtfeld) und Fehler beim Absenden.
+  const [titel, setTitel] = useState("")
+  const [absendeFehler, setAbsendeFehler] = useState<string | null>(null)
 
   // Ergebnis verwerfen, sobald sich Datum oder Zeitraum ändert.
   const handleDatum = (neu: Date) => {
     setDatum(neu)
     setErgebnis(null)
+    setAbsendeFehler(null)
   }
   const handleZeitraum = (neu: Zeitraum) => {
     setZeitraum(neu)
     setErgebnis(null)
+    setAbsendeFehler(null)
   }
 
   if (!raum) {
     return (
       <div className="space-y-4">
         <p className="text-muted-foreground">Raum nicht gefunden.</p>
-        <Button render={<Link to="/" />} variant="outline">
+        <Link to="/" className={cn(buttonVariants({ variant: "outline" }))}>
           <ArrowLeft className="size-4" />
           Zur Raumübersicht
-        </Button>
+        </Link>
       </div>
     )
   }
 
   const verfuegbar = raum.status === "verfuegbar"
 
+  const datumIso = format(datum, "yyyy-MM-dd")
+
   const pruefen = () =>
     setErgebnis(
       pruefeVerfuegbarkeit(
         raum,
-        format(datum, "yyyy-MM-dd"),
+        datumIso,
         zeitraum.start,
         zeitraum.ende,
+        getBelegungenByRaum(raum.id),
       ),
     )
+
+  const absenden = () => {
+    // Doppelbuchungsschutz: unmittelbar vor dem Speichern erneut prüfen.
+    const aktuell = pruefeVerfuegbarkeit(
+      raum,
+      datumIso,
+      zeitraum.start,
+      zeitraum.ende,
+      getBelegungenByRaum(raum.id),
+    )
+    if (!aktuell.verfuegbar) {
+      setErgebnis(aktuell)
+      setAbsendeFehler(
+        "Der Raum wurde zwischenzeitlich belegt. Bitte wähle einen anderen Zeitraum.",
+      )
+      return
+    }
+
+    const buchung = buchungHinzufuegen({
+      raumId: raum.id,
+      standortId: raum.standortId,
+      datum: datumIso,
+      start: zeitraum.start,
+      ende: zeitraum.ende,
+      titel: titel.trim(),
+    })
+    navigate(`/buchung/${buchung.id}`)
+  }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -175,9 +215,36 @@ export function RaumDetailsPage() {
             ))}
 
           {ergebnis?.verfuegbar && (
-            <Button variant="outline" className="w-full" disabled>
-              Weiter zur Buchung (folgt in CLVN-016)
-            </Button>
+            <>
+              <Separator />
+              <div className="space-y-2">
+                <label htmlFor="titel" className="text-sm font-medium">
+                  Meetingtitel
+                </label>
+                <Input
+                  id="titel"
+                  value={titel}
+                  onChange={(e) => setTitel(e.target.value)}
+                  placeholder="z.B. Team-Meeting Projekt Calvin"
+                />
+              </div>
+
+              {absendeFehler && (
+                <Alert variant="destructive">
+                  <CircleX />
+                  <AlertTitle>Buchung fehlgeschlagen</AlertTitle>
+                  <AlertDescription>{absendeFehler}</AlertDescription>
+                </Alert>
+              )}
+
+              <Button
+                className="w-full"
+                onClick={absenden}
+                disabled={titel.trim() === ""}
+              >
+                Buchung absenden
+              </Button>
+            </>
           )}
         </CardContent>
       </Card>

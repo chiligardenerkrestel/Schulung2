@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router-dom"
 import { AppShell } from "@/components/app-shell"
 import { RaeumeFindenPage } from "@/pages/raeume-finden"
 import { RaumDetailsPage } from "@/pages/raum-details"
+import { BuchungBestaetigungPage } from "@/pages/buchung-bestaetigung"
 import { MeineBuchungenPage } from "@/pages/meine-buchungen"
 
 function App() {
@@ -10,6 +11,7 @@ function App() {
       <Route element={<AppShell />}>
         <Route path="/" element={<RaeumeFindenPage />} />
         <Route path="/raum/:raumId" element={<RaumDetailsPage />} />
+        <Route path="/buchung/:buchungId" element={<BuchungBestaetigungPage />} />
         <Route path="/buchungen" element={<MeineBuchungenPage />} />
       </Route>
     </Routes>
