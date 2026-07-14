@@ -1,19 +1,38 @@
+import { DoorClosed } from "lucide-react"
+import { RaumCard } from "@/components/raum-card"
 import { useStandort } from "@/lib/standort-context"
+import { getRaeumeByStandort } from "@/lib/mock-data"
 
-// Platzhalter — wird in CLVN-003 (Verfügbare Räume anzeigen) gefüllt.
+// CLVN-003 — Verfügbare Räume am ausgewählten Standort anzeigen.
 export function RaeumeFindenPage() {
   const { aktiverStandort } = useStandort()
+  const raeume = getRaeumeByStandort(aktiverStandort.id)
 
   return (
-    <div className="space-y-2">
-      <h1 className="text-2xl font-semibold tracking-tight">Räume finden</h1>
-      <p className="text-muted-foreground">
-        Verfügbare Konferenzräume am Standort{" "}
-        <span className="font-medium text-foreground">
-          {aktiverStandort.name}
-        </span>
-        {" "}werden hier angezeigt (folgt in CLVN-003).
-      </p>
+    <div className="space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">Räume finden</h1>
+        <p className="text-muted-foreground">
+          Konferenzräume am Standort{" "}
+          <span className="font-medium text-foreground">
+            {aktiverStandort.name}
+          </span>{" "}
+          — {raeume.length} {raeume.length === 1 ? "Raum" : "Räume"}
+        </p>
+      </div>
+
+      {raeume.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed py-16 text-center text-muted-foreground">
+          <DoorClosed className="size-8" />
+          <p>Für diesen Standort sind noch keine Räume hinterlegt.</p>
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {raeume.map((raum) => (
+            <RaumCard key={raum.id} raum={raum} />
+          ))}
+        </div>
+      )}
     </div>
   )
 }
