@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { DatumAuswahl } from "@/components/datum-auswahl"
+import { ZeitraumAuswahl, type Zeitraum } from "@/components/zeitraum-auswahl"
 import { cn } from "@/lib/utils"
 import { RAEUME } from "@/lib/mock-data"
 
@@ -20,6 +21,12 @@ export function RaumDetailsPage() {
   const raum = RAEUME.find((r) => r.id === raumId)
   // CLVN-008: heutiges Datum vorausgewählt, bleibt im Buchungsprozess sichtbar.
   const [datum, setDatum] = useState<Date>(() => new Date())
+  // CLVN-009: Zeitraum mit sinnvollem Standardwert; wird für die
+  // Verfügbarkeitsprüfung (CLVN-010) übernommen.
+  const [zeitraum, setZeitraum] = useState<Zeitraum>({
+    start: "09:00",
+    ende: "10:00",
+  })
 
   if (!raum) {
     return (
@@ -103,11 +110,9 @@ export function RaumDetailsPage() {
 
           <Separator />
 
-          <div className="space-y-2 opacity-60">
+          <div className="space-y-2">
             <label className="text-sm font-medium">Zeitraum</label>
-            <p className="text-sm text-muted-foreground">
-              Start- und Endzeit festlegen (folgt in CLVN-009).
-            </p>
+            <ZeitraumAuswahl wert={zeitraum} onChange={setZeitraum} />
           </div>
 
           <Button className="w-full" disabled>
