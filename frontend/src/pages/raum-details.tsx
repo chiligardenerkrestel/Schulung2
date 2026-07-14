@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { ArrowLeft, MapPin, Users } from "lucide-react"
 import { Link, useParams } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
@@ -9,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
+import { DatumAuswahl } from "@/components/datum-auswahl"
 import { cn } from "@/lib/utils"
 import { RAEUME } from "@/lib/mock-data"
 
@@ -16,6 +18,8 @@ import { RAEUME } from "@/lib/mock-data"
 export function RaumDetailsPage() {
   const { raumId } = useParams()
   const raum = RAEUME.find((r) => r.id === raumId)
+  // CLVN-008: heutiges Datum vorausgewählt, bleibt im Buchungsprozess sichtbar.
+  const [datum, setDatum] = useState<Date>(() => new Date())
 
   if (!raum) {
     return (
@@ -84,6 +88,31 @@ export function RaumDetailsPage() {
               ))}
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Meeting planen</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Datum</label>
+            <DatumAuswahl wert={datum} onChange={setDatum} />
+          </div>
+
+          <Separator />
+
+          <div className="space-y-2 opacity-60">
+            <label className="text-sm font-medium">Zeitraum</label>
+            <p className="text-sm text-muted-foreground">
+              Start- und Endzeit festlegen (folgt in CLVN-009).
+            </p>
+          </div>
+
+          <Button className="w-full" disabled>
+            Verfügbarkeit prüfen
+          </Button>
         </CardContent>
       </Card>
     </div>
