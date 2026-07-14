@@ -1,3 +1,4 @@
+import { useRef, useState } from "react"
 import { CalendarCheck, Search } from "lucide-react"
 import { Link, Outlet, useLocation } from "react-router-dom"
 import {
@@ -17,6 +18,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { StandortSwitcher } from "@/components/standort-switcher"
+import { EasterEgg } from "@/components/easter-egg"
 import { useStandort } from "@/lib/standort-context"
 
 const navigation = [
@@ -28,12 +30,37 @@ export function AppShell() {
   const { aktiverStandort } = useStandort()
   const { pathname } = useLocation()
 
+  // Easter Egg: 3 schnelle Klicks auf "Calvin".
+  const [eggAktiv, setEggAktiv] = useState(false)
+  const klicksRef = useRef(0)
+  const resetTimerRef = useRef<number>(0)
+
+  const handleCalvinKlick = () => {
+    klicksRef.current += 1
+    window.clearTimeout(resetTimerRef.current)
+    if (klicksRef.current >= 3) {
+      klicksRef.current = 0
+      setEggAktiv(true)
+      return
+    }
+    // Zähler zurücksetzen, wenn die Klicks zu langsam kommen.
+    resetTimerRef.current = window.setTimeout(() => {
+      klicksRef.current = 0
+    }, 1500)
+  }
+
   return (
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader>
           <div className="px-2 py-1">
-            <span className="text-lg font-semibold tracking-tight">Calvin</span>
+            <span
+              onClick={handleCalvinKlick}
+              className="cursor-pointer text-lg font-semibold tracking-tight select-none"
+              title="Calvin"
+            >
+              Calvin
+            </span>
           </div>
           <SidebarSeparator />
           <StandortSwitcher />
@@ -78,6 +105,7 @@ export function AppShell() {
           <Outlet />
         </main>
       </SidebarInset>
+      {eggAktiv && <EasterEgg onEnde={() => setEggAktiv(false)} />}
     </SidebarProvider>
   )
 }
