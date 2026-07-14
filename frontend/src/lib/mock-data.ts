@@ -25,7 +25,18 @@ export const DEFAULT_STANDORT_ID = "koeln"
 
 // --- Konferenzräume -------------------------------------------------------
 
+import { zuMinuten } from "@/lib/zeit"
+
 export type Verfuegbarkeitsstatus = "verfuegbar" | "belegt"
+
+/** Eine bestehende Buchung eines Raums (Grundlage der Verfügbarkeitsprüfung). */
+export interface Belegung {
+  /** ISO-Datum "YYYY-MM-DD". */
+  datum: string
+  start: string
+  ende: string
+  titel: string
+}
 
 // Ausstattungsmerkmale (siehe Glossar: Ausstattung)
 export type Ausstattung =
@@ -45,21 +56,32 @@ export interface Raum {
   /** Lage innerhalb des Standorts (z.B. Etage). */
   etage: string
   raumnummer: string
-  /** Aktueller Verfügbarkeitsstatus (Mock — zeitraumgenaue Prüfung folgt in CLVN-010). */
+  /** Aktueller Verfügbarkeitsstatus für die Übersicht (Tages-Snapshot). */
   status: Verfuegbarkeitsstatus
+  /** Bestehende Buchungen des Raums (für die zeitraumgenaue Prüfung, CLVN-010). */
+  belegungen?: Belegung[]
 }
 
 // Konferenzräume je Standort. Realistische Namen, Kapazitäten und Ausstattung.
 export const RAEUME: Raum[] = [
   // Köln
-  { id: "koeln-domblick", standortId: "koeln", name: "Domblick", kapazitaet: 12, ausstattung: ["Bildschirm", "Videokonferenz", "Whiteboard"], etage: "4. OG", raumnummer: "4.01", status: "verfuegbar" },
-  { id: "koeln-rheinauhafen", standortId: "koeln", name: "Rheinauhafen", kapazitaet: 6, ausstattung: ["Bildschirm", "Whiteboard"], etage: "3. OG", raumnummer: "3.12", status: "belegt" },
+  { id: "koeln-domblick", standortId: "koeln", name: "Domblick", kapazitaet: 12, ausstattung: ["Bildschirm", "Videokonferenz", "Whiteboard"], etage: "4. OG", raumnummer: "4.01", status: "belegt", belegungen: [
+    { datum: "2026-07-14", start: "09:00", ende: "10:30", titel: "Kundenworkshop" },
+    { datum: "2026-07-14", start: "13:00", ende: "14:00", titel: "Team-Sync" },
+  ] },
+  { id: "koeln-rheinauhafen", standortId: "koeln", name: "Rheinauhafen", kapazitaet: 6, ausstattung: ["Bildschirm", "Whiteboard"], etage: "3. OG", raumnummer: "3.12", status: "belegt", belegungen: [
+    { datum: "2026-07-14", start: "08:00", ende: "18:00", titel: "Ganztags-Workshop" },
+  ] },
   { id: "koeln-fokusbox", standortId: "koeln", name: "Fokusbox", kapazitaet: 2, ausstattung: ["Telefonkonferenz"], etage: "3. OG", raumnummer: "3.03", status: "verfuegbar" },
-  { id: "koeln-werkstatt", standortId: "koeln", name: "Werkstatt", kapazitaet: 20, ausstattung: ["Beamer", "Whiteboard", "Videokonferenz"], etage: "EG", raumnummer: "0.05", status: "verfuegbar" },
+  { id: "koeln-werkstatt", standortId: "koeln", name: "Werkstatt", kapazitaet: 20, ausstattung: ["Beamer", "Whiteboard", "Videokonferenz"], etage: "EG", raumnummer: "0.05", status: "verfuegbar", belegungen: [
+    { datum: "2026-07-16", start: "10:00", ende: "12:00", titel: "Architektur-Review" },
+  ] },
 
   // Berlin
   { id: "berlin-spree", standortId: "berlin", name: "Spree", kapazitaet: 10, ausstattung: ["Bildschirm", "Videokonferenz"], etage: "2. OG", raumnummer: "2.08", status: "verfuegbar" },
-  { id: "berlin-brandenburg", standortId: "berlin", name: "Brandenburg", kapazitaet: 16, ausstattung: ["Beamer", "Whiteboard", "Videokonferenz"], etage: "2. OG", raumnummer: "2.01", status: "belegt" },
+  { id: "berlin-brandenburg", standortId: "berlin", name: "Brandenburg", kapazitaet: 16, ausstattung: ["Beamer", "Whiteboard", "Videokonferenz"], etage: "2. OG", raumnummer: "2.01", status: "belegt", belegungen: [
+    { datum: "2026-07-14", start: "10:00", ende: "12:00", titel: "Sprint Planning" },
+  ] },
   { id: "berlin-kiez", standortId: "berlin", name: "Kiez", kapazitaet: 4, ausstattung: ["Bildschirm"], etage: "1. OG", raumnummer: "1.14", status: "verfuegbar" },
 
   // Hamburg
@@ -92,4 +114,34 @@ export const RAEUME: Raum[] = [
 /** Alle Konferenzräume eines Standorts. */
 export function getRaeumeByStandort(standortId: string): Raum[] {
   return RAEUME.filter((raum) => raum.standortId === standortId)
+}
+
+export interface Verfuegbarkeitsergebnis {
+  verfuegbar: boolean
+  /** Bei Belegung: die kollidierende(n) bestehende(n) Buchung(en). */
+  konflikte: Belegung[]
+}
+
+/**
+ * CLVN-010 — Prüft, ob ein Raum an einem Datum in einem Zeitraum frei ist.
+ * Berücksichtigt bestehende Buchungen; zwei Zeiträume kollidieren, wenn sie
+ * sich am selben Tag überschneiden.
+ */
+export function pruefeVerfuegbarkeit(
+  raum: Raum,
+  datumIso: string,
+  start: string,
+  ende: string,
+): Verfuegbarkeitsergebnis {
+  const startMin = zuMinuten(start)
+  const endeMin = zuMinuten(ende)
+
+  const konflikte = (raum.belegungen ?? []).filter(
+    (belegung) =>
+      belegung.datum === datumIso &&
+      startMin < zuMinuten(belegung.ende) &&
+      zuMinuten(belegung.start) < endeMin,
+  )
+
+  return { verfuegbar: konflikte.length === 0, konflikte }
 }

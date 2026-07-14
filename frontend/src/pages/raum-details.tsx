@@ -1,6 +1,8 @@
 import { useState } from "react"
-import { ArrowLeft, MapPin, Users } from "lucide-react"
+import { format } from "date-fns"
+import { ArrowLeft, CircleCheck, CircleX, MapPin, Users } from "lucide-react"
 import { Link, useParams } from "react-router-dom"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -13,7 +15,11 @@ import { Separator } from "@/components/ui/separator"
 import { DatumAuswahl } from "@/components/datum-auswahl"
 import { ZeitraumAuswahl, type Zeitraum } from "@/components/zeitraum-auswahl"
 import { cn } from "@/lib/utils"
-import { RAEUME } from "@/lib/mock-data"
+import {
+  pruefeVerfuegbarkeit,
+  RAEUME,
+  type Verfuegbarkeitsergebnis,
+} from "@/lib/mock-data"
 
 // CLVN-006 — Raumdetails einsehen (von der Raumübersicht aus erreichbar).
 export function RaumDetailsPage() {
@@ -27,6 +33,18 @@ export function RaumDetailsPage() {
     start: "09:00",
     ende: "10:00",
   })
+  // CLVN-010: Ergebnis der Verfügbarkeitsprüfung (null = noch nicht geprüft).
+  const [ergebnis, setErgebnis] = useState<Verfuegbarkeitsergebnis | null>(null)
+
+  // Ergebnis verwerfen, sobald sich Datum oder Zeitraum ändert.
+  const handleDatum = (neu: Date) => {
+    setDatum(neu)
+    setErgebnis(null)
+  }
+  const handleZeitraum = (neu: Zeitraum) => {
+    setZeitraum(neu)
+    setErgebnis(null)
+  }
 
   if (!raum) {
     return (
@@ -41,6 +59,16 @@ export function RaumDetailsPage() {
   }
 
   const verfuegbar = raum.status === "verfuegbar"
+
+  const pruefen = () =>
+    setErgebnis(
+      pruefeVerfuegbarkeit(
+        raum,
+        format(datum, "yyyy-MM-dd"),
+        zeitraum.start,
+        zeitraum.ende,
+      ),
+    )
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -105,19 +133,52 @@ export function RaumDetailsPage() {
         <CardContent className="space-y-6">
           <div className="space-y-2">
             <label className="text-sm font-medium">Datum</label>
-            <DatumAuswahl wert={datum} onChange={setDatum} />
+            <DatumAuswahl wert={datum} onChange={handleDatum} />
           </div>
 
           <Separator />
 
           <div className="space-y-2">
             <label className="text-sm font-medium">Zeitraum</label>
-            <ZeitraumAuswahl wert={zeitraum} onChange={setZeitraum} />
+            <ZeitraumAuswahl wert={zeitraum} onChange={handleZeitraum} />
           </div>
 
-          <Button className="w-full" disabled>
+          <Button className="w-full" onClick={pruefen}>
             Verfügbarkeit prüfen
           </Button>
+
+          {ergebnis &&
+            (ergebnis.verfuegbar ? (
+              <Alert className="border-emerald-500/50 text-emerald-700 dark:text-emerald-400 [&>svg]:text-emerald-600">
+                <CircleCheck />
+                <AlertTitle>Raum ist verfügbar</AlertTitle>
+                <AlertDescription className="text-emerald-700/90 dark:text-emerald-400/90">
+                  {raum.name} ist am {format(datum, "dd.MM.yyyy")} von{" "}
+                  {zeitraum.start} bis {zeitraum.ende} Uhr frei.
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <Alert variant="destructive">
+                <CircleX />
+                <AlertTitle>Raum ist nicht verfügbar</AlertTitle>
+                <AlertDescription>
+                  Im gewählten Zeitraum bestehen bereits Buchungen:
+                  <ul className="mt-1 list-inside list-disc">
+                    {ergebnis.konflikte.map((k, i) => (
+                      <li key={i}>
+                        {k.start}–{k.ende} Uhr · {k.titel}
+                      </li>
+                    ))}
+                  </ul>
+                </AlertDescription>
+              </Alert>
+            ))}
+
+          {ergebnis?.verfuegbar && (
+            <Button variant="outline" className="w-full" disabled>
+              Weiter zur Buchung (folgt in CLVN-016)
+            </Button>
+          )}
         </CardContent>
       </Card>
     </div>
