@@ -23,9 +23,13 @@ function anwenden(theme: Theme): void {
 }
 
 function initialesTheme(): Theme {
-  const gespeichert = localStorage.getItem(STORAGE_KEY)
-  if (gespeichert === "light" || gespeichert === "dark" || gespeichert === "system") {
-    return gespeichert
+  try {
+    const gespeichert = localStorage.getItem(STORAGE_KEY)
+    if (gespeichert === "light" || gespeichert === "dark" || gespeichert === "system") {
+      return gespeichert
+    }
+  } catch {
+    // localStorage nicht verfügbar (Safari Private Mode, blockierter Storage, SecurityError)
   }
   return "system" // System-Präferenz als Default
 }
@@ -47,7 +51,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [theme])
 
   const setTheme = (neu: Theme) => {
-    localStorage.setItem(STORAGE_KEY, neu)
+    try {
+      localStorage.setItem(STORAGE_KEY, neu)
+    } catch {
+      // Storage nicht verfügbar/voll (Private Mode, QuotaExceeded) → Theme gilt wenigstens für die Session
+    }
     setThemeState(neu)
   }
 
