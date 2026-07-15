@@ -18,6 +18,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { StandortSwitcher } from "@/components/standort-switcher"
+import { ModeToggle } from "@/components/mode-toggle"
 import { EasterEgg } from "@/components/easter-egg"
 import { useStandort } from "@/lib/standort-context"
 
@@ -104,6 +105,9 @@ export function AppShell() {
             <span className="rounded-full bg-accent px-2.5 py-0.5 font-medium text-accent-foreground">
               {aktiverStandort?.name ?? "…"}
             </span>
+          </div>
+          <div className="ml-auto">
+            <ModeToggle />
           </div>
         </header>
         <main className="flex-1 bg-gradient-to-b from-accent/30 via-background to-background p-6">
