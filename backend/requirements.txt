@@ -1,0 +1,18 @@
+# Booking Service — Abhängigkeiten
+# Stack laut ADR-002 und .claude/rules/backend/tech-stack.md
+# (Python 3.11+, FastAPI, Uvicorn, Pydantic, sqlite3 aus der Stdlib — kein ORM)
+#
+# Nach dem ersten erfolgreichen Setup können die exakten Versionen mit
+#   pip freeze > requirements.txt
+# eingefroren werden.
+
+# --- Laufzeit ---
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+
+# --- Entwicklung & Tests ---
+httpx==0.28.1        # wird vom FastAPI TestClient benötigt
+pytest==8.3.4
+ruff==0.9.1
+mypy==1.14.1

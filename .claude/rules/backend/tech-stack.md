@@ -11,7 +11,7 @@ Technologieentscheidung siehe [ADR-002](../../../docs/arc42/adrs/ADR-002-technol
 
 ## Stack
 
-- **Python 3.12+**
+- **Python 3.11+**
 - **FastAPI** — REST-API (JSON), automatische OpenAPI-Doku unter `/docs`
 - **Uvicorn** — ASGI-Server
 - **SQLite** über das Standardbibliotheksmodul `sqlite3` — **kein ORM**, rohes SQL
