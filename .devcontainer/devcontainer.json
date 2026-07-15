@@ -30,7 +30,18 @@
 	// },
 
 	// Use 'forwardPorts' to make a list of ports inside the container available locally.
-	// "forwardPorts": [],
+	// Booking Service (Uvicorn) — siehe backend/ und .claude/rules/backend/tech-stack.md
+	"forwardPorts": [8000],
+	"portsAttributes": {
+		"8000": {
+			"label": "Booking Service (FastAPI)",
+			"onAutoForward": "notify"
+		}
+	},
 	// "containerEnv": {},
+
+	// Backend-Setup (Python-venv + Abhängigkeiten) einmalig bei Container-Erstellung.
+	// Python ist im Basis-Image nicht enthalten, daher zuerst installieren (siehe ADR-002 / Backend-Rule: 3.11+).
+	"onCreateCommand": "sudo apt-get update && sudo apt-get install -y python3 python3-venv python3-pip && bash scripts/setup-backend.sh",
 	"postStartCommand": "sudo /usr/local/share/docker-init.sh"
 }
