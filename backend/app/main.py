@@ -1,20 +1,55 @@
-"""FastAPI-Einstiegspunkt für den Booking Service.
+"""FastAPI-Einstiegspunkt für den Booking Service (Calvin).
 
-Vorerst nur ein HelloWorld-Service, um das Setup (venv, FastAPI, Uvicorn)
-end-to-end zu testen. Die fachlichen Feature-Module (buchungen, raeume,
-standorte) folgen in späteren Aufgaben — siehe .claude/rules/backend/tech-stack.md.
+Registriert die Feature-Router (standorte, raeume, buchungen), wendet beim Start
+die SQL-Migrationen an und übersetzt fachliche Fehler zentral in HTTP-Antworten.
 """
 
-from fastapi import FastAPI
-from fastapi.responses import RedirectResponse
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
-from app.schemas import GrussAntwort
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, RedirectResponse
+
+from app.buchungen.router import router as buchungen_router
+from app.core.errors import BuchungsKonflikt, RessourceNichtGefunden, UngueltigeAnfrage
+from app.db import run_migrations
+from app.raeume.router import router as raeume_router
+from app.standorte.router import router as standorte_router
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    run_migrations()
+    yield
+
 
 app = FastAPI(
     title="Booking Service",
-    version="0.1.0",
-    description="Booking Service für Calvin (Prototyp).",
+    version="1.0.0",
+    description="Calvin Booking Service — Konferenzräume an allen INNOQ-Standorten buchen.",
+    lifespan=lifespan,
 )
+
+
+@app.exception_handler(RessourceNichtGefunden)
+async def _nicht_gefunden(_request: Request, exc: RessourceNichtGefunden) -> JSONResponse:
+    return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+
+@app.exception_handler(BuchungsKonflikt)
+async def _konflikt(_request: Request, exc: BuchungsKonflikt) -> JSONResponse:
+    return JSONResponse(
+        status_code=409,
+        content={
+            "detail": str(exc),
+            "konflikte": [k.model_dump() for k in exc.konflikte],
+        },
+    )
+
+
+@app.exception_handler(UngueltigeAnfrage)
+async def _ungueltig(_request: Request, exc: UngueltigeAnfrage) -> JSONResponse:
+    return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
 @app.get("/", include_in_schema=False)
@@ -23,7 +58,6 @@ def root() -> RedirectResponse:
     return RedirectResponse(url="/docs")
 
 
-@app.get("/hello", response_model=GrussAntwort, tags=["Test"])
-def hello() -> GrussAntwort:
-    """Einfacher HelloWorld-Endpunkt zum Prüfen, dass der Service läuft."""
-    return GrussAntwort(nachricht="Hallo Welt")
+app.include_router(standorte_router)
+app.include_router(raeume_router)
+app.include_router(buchungen_router)
