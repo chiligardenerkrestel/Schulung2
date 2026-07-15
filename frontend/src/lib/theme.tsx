@@ -2,7 +2,11 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 
 export type Theme = "light" | "dark" | "system"
 
+// ACHTUNG: muss mit dem Key im Inline-Skript in index.html übereinstimmen
+// (das Skript kann diese Konstante nicht importieren).
 const STORAGE_KEY = "calvin-theme"
+
+const DARK_QUERY = "(prefers-color-scheme: dark)"
 
 interface ThemeContextValue {
   /** Vom Nutzer gewählte Einstellung (inkl. "system"). */
@@ -13,7 +17,7 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 
 function systemBevorzugtDunkel(): boolean {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
+  return window.matchMedia(DARK_QUERY).matches
 }
 
 /** Setzt/entfernt die `.dark`-Klasse auf <html> anhand der Einstellung. */
@@ -44,7 +48,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // Bei "system" live auf Änderungen der OS-Präferenz reagieren.
   useEffect(() => {
     if (theme !== "system") return
-    const mql = window.matchMedia("(prefers-color-scheme: dark)")
+    const mql = window.matchMedia(DARK_QUERY)
     const handler = () => anwenden("system")
     mql.addEventListener("change", handler)
     return () => mql.removeEventListener("change", handler)

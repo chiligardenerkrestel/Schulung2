@@ -8,6 +8,7 @@
       // Theme vor dem ersten Paint setzen (verhindert Flackern / FOUC).
       (function () {
         try {
+          // Key muss mit STORAGE_KEY in src/lib/theme.tsx übereinstimmen.
           var t = localStorage.getItem("calvin-theme")
           var dark =
             t === "dark" ||
