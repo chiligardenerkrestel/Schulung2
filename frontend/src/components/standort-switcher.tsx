@@ -32,12 +32,12 @@ export function StandortSwitcher() {
             render={
               <SidebarMenuButton
                 size="lg"
-                className="data-[popup-open]:bg-sidebar-accent"
+                className="group/standort data-[popup-open]:bg-sidebar-accent"
               />
             }
           >
-            <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <MapPin className="size-4" />
+            <div className="bg-brand-gradient flex aspect-square size-8 items-center justify-center rounded-lg text-white shadow-sm shadow-primary/30 transition-transform duration-300 group-hover/standort:scale-110">
+              <MapPin className="size-4 group-hover/standort:animate-[pin-drop_0.5s_ease-out]" />
             </div>
             <div className="flex flex-col gap-0.5 leading-none">
               <span className="text-xs text-muted-foreground">Standort</span>

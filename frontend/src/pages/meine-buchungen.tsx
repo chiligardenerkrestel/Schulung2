@@ -12,16 +12,24 @@ import { RAEUME, STANDORTE } from "@/lib/mock-data"
 function BuchungKarte({
   buchung,
   vergangen,
+  index = 0,
 }: {
   buchung: Buchung
   vergangen: boolean
+  index?: number
 }) {
   const raum = RAEUME.find((r) => r.id === buchung.raumId)
   const standort = STANDORTE.find((s) => s.id === buchung.standortId)
   const datum = new Date(`${buchung.datum}T00:00:00`)
 
   return (
-    <Card className={cn(vergangen && "opacity-60")}>
+    <Card
+      style={{ animationDelay: `${index * 70}ms` }}
+      className={cn(
+        "animate-fade-in-up relative overflow-hidden border-l-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/10",
+        vergangen ? "border-l-muted-foreground/30 opacity-70" : "border-l-primary",
+      )}
+    >
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
           <CardTitle className="text-base">{buchung.titel}</CardTitle>
@@ -79,7 +87,9 @@ export function MeineBuchungenPage() {
 
       {buchungen.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-16 text-center text-muted-foreground">
-          <CalendarClock className="size-8" />
+          <span className="flex size-14 items-center justify-center rounded-full bg-accent text-primary">
+            <CalendarClock className="size-7" />
+          </span>
           <p>Du hast noch keine Raumbuchungen.</p>
           <Link to="/" className={cn(buttonVariants({ variant: "outline" }))}>
             Raum finden
@@ -93,8 +103,8 @@ export function MeineBuchungenPage() {
                 Anstehend
               </h2>
               <div className="grid gap-3 sm:grid-cols-2">
-                {anstehend.map((b) => (
-                  <BuchungKarte key={b.id} buchung={b} vergangen={false} />
+                {anstehend.map((b, i) => (
+                  <BuchungKarte key={b.id} buchung={b} vergangen={false} index={i} />
                 ))}
               </div>
             </section>
@@ -106,8 +116,8 @@ export function MeineBuchungenPage() {
                 Vergangen
               </h2>
               <div className="grid gap-3 sm:grid-cols-2">
-                {vergangen.map((b) => (
-                  <BuchungKarte key={b.id} buchung={b} vergangen />
+                {vergangen.map((b, i) => (
+                  <BuchungKarte key={b.id} buchung={b} vergangen index={i} />
                 ))}
               </div>
             </section>

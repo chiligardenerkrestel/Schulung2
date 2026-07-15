@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { CalendarCheck, Search } from "lucide-react"
+import { CalendarCheck, DoorOpen, Search } from "lucide-react"
 import { Link, Outlet, useLocation } from "react-router-dom"
 import {
   Sidebar,
@@ -53,12 +53,15 @@ export function AppShell() {
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader>
-          <div className="px-2 py-1">
-            <span
-              onClick={handleCalvinKlick}
-              className="cursor-pointer text-lg font-semibold tracking-tight select-none"
-              title="Calvin"
-            >
+          <div
+            onClick={handleCalvinKlick}
+            className="group/logo flex cursor-pointer items-center gap-2 px-2 py-1 select-none"
+            title="Calvin"
+          >
+            <span className="bg-brand-gradient flex size-8 items-center justify-center rounded-lg text-white shadow-sm shadow-primary/30 transition-transform duration-300 group-hover/logo:scale-110 group-hover/logo:rotate-6">
+              <DoorOpen className="animate-float size-4.5" />
+            </span>
+            <span className="bg-brand-gradient animate-shimmer bg-clip-text text-lg font-bold tracking-tight text-transparent">
               Calvin
             </span>
           </div>
@@ -76,8 +79,10 @@ export function AppShell() {
                       isActive={pathname === eintrag.pfad}
                       render={<Link to={eintrag.pfad} />}
                     >
-                      <eintrag.icon className="size-4" />
-                      <span>{eintrag.titel}</span>
+                      <eintrag.icon className="size-4 transition-transform duration-300 group-hover/menu-button:scale-125 group-hover/menu-button:-rotate-12" />
+                      <span className="transition-transform duration-300 group-hover/menu-button:translate-x-0.5">
+                        {eintrag.titel}
+                      </span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))}
@@ -92,16 +97,16 @@ export function AppShell() {
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        <header className="flex h-14 items-center gap-3 border-b px-4">
+        <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-background/70 px-4 backdrop-blur-md">
           <SidebarTrigger />
           <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <span>Standort:</span>
-            <span className="font-medium text-foreground">
+            <span className="rounded-full bg-accent px-2.5 py-0.5 font-medium text-accent-foreground">
               {aktiverStandort.name}
             </span>
           </div>
         </header>
-        <main className="flex-1 p-6">
+        <main className="flex-1 bg-gradient-to-b from-accent/30 via-background to-background p-6">
           <Outlet />
         </main>
       </SidebarInset>

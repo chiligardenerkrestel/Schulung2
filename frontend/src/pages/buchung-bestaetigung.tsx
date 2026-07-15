@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
+import { Konfetti } from "@/components/konfetti"
 import { cn } from "@/lib/utils"
 import { useBuchungen } from "@/lib/buchungen-context"
 import { RAEUME, STANDORTE } from "@/lib/mock-data"
@@ -41,11 +42,12 @@ export function BuchungBestaetigungPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
+      <Konfetti />
       <div className="flex items-center gap-3">
-        <div className="flex size-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950">
+        <div className="animate-pop-in flex size-11 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-white shadow-lg shadow-emerald-500/30">
           <CircleCheck className="size-6" />
         </div>
-        <div>
+        <div className="animate-fade-in-up" style={{ animationDelay: "150ms" }}>
           <h1 className="text-2xl font-semibold tracking-tight">
             Buchung bestätigt
           </h1>
@@ -55,7 +57,10 @@ export function BuchungBestaetigungPage() {
         </div>
       </div>
 
-      <Card>
+      <Card
+        className="animate-fade-in-up"
+        style={{ animationDelay: "250ms" }}
+      >
         <CardHeader>
           <CardTitle className="text-lg">{buchung.titel}</CardTitle>
         </CardHeader>
@@ -88,11 +93,26 @@ export function BuchungBestaetigungPage() {
         </CardContent>
       </Card>
 
-      <div className="flex gap-3">
-        <Link to="/buchungen" className={cn(buttonVariants())}>
+      <div
+        className="animate-fade-in-up flex gap-3"
+        style={{ animationDelay: "350ms" }}
+      >
+        <Link
+          to="/buchungen"
+          className={cn(
+            buttonVariants(),
+            "transition-transform hover:-translate-y-0.5 hover:scale-105",
+          )}
+        >
           Zu meinen Buchungen
         </Link>
-        <Link to="/" className={cn(buttonVariants({ variant: "outline" }))}>
+        <Link
+          to="/"
+          className={cn(
+            buttonVariants({ variant: "outline" }),
+            "transition-transform hover:-translate-y-0.5 hover:scale-105",
+          )}
+        >
           Weiteren Raum buchen
         </Link>
       </div>

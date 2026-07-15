@@ -124,11 +124,21 @@ export function RaumDetailsPage() {
         <CardHeader>
           <div className="flex items-start justify-between gap-2">
             <CardTitle className="text-2xl">{raum.name}</CardTitle>
-            <Badge variant="outline" className="gap-1.5">
+            <Badge
+              variant="outline"
+              className={cn(
+                "gap-1.5 border-transparent",
+                verfuegbar
+                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                  : "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300",
+              )}
+            >
               <span
                 className={cn(
                   "size-1.5 rounded-full",
-                  verfuegbar ? "bg-emerald-500" : "bg-rose-500",
+                  verfuegbar
+                    ? "bg-emerald-500 shadow-[0_0_0_3px] shadow-emerald-500/20"
+                    : "bg-rose-500 shadow-[0_0_0_3px] shadow-rose-500/20",
                 )}
               />
               {verfuegbar ? "Verfügbar" : "Belegt"}
@@ -183,13 +193,16 @@ export function RaumDetailsPage() {
             <ZeitraumAuswahl wert={zeitraum} onChange={handleZeitraum} />
           </div>
 
-          <Button className="w-full" onClick={pruefen}>
+          <Button
+            className="w-full transition-transform hover:scale-[1.02] active:scale-95"
+            onClick={pruefen}
+          >
             Verfügbarkeit prüfen
           </Button>
 
           {ergebnis &&
             (ergebnis.verfuegbar ? (
-              <Alert className="border-emerald-500/50 text-emerald-700 dark:text-emerald-400 [&>svg]:text-emerald-600">
+              <Alert className="animate-fade-in-up border-emerald-500/50 text-emerald-700 dark:text-emerald-400 [&>svg]:animate-[bounce-soft_1s_ease-in-out] [&>svg]:text-emerald-600">
                 <CircleCheck />
                 <AlertTitle>Raum ist verfügbar</AlertTitle>
                 <AlertDescription className="text-emerald-700/90 dark:text-emerald-400/90">
@@ -198,7 +211,10 @@ export function RaumDetailsPage() {
                 </AlertDescription>
               </Alert>
             ) : (
-              <Alert variant="destructive">
+              <Alert
+                variant="destructive"
+                className="animate-fade-in-up [&>svg]:animate-[wiggle_0.4s_ease-in-out]"
+              >
                 <CircleX />
                 <AlertTitle>Raum ist nicht verfügbar</AlertTitle>
                 <AlertDescription>
@@ -238,7 +254,7 @@ export function RaumDetailsPage() {
               )}
 
               <Button
-                className="w-full"
+                className="w-full transition-transform hover:scale-[1.02] active:scale-95"
                 onClick={absenden}
                 disabled={titel.trim() === ""}
               >

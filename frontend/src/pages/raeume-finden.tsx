@@ -22,14 +22,16 @@ export function RaeumeFindenPage() {
       </div>
 
       {raeume.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed py-16 text-center text-muted-foreground">
-          <DoorClosed className="size-8" />
+        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-16 text-center text-muted-foreground">
+          <span className="flex size-14 items-center justify-center rounded-full bg-accent text-primary">
+            <DoorClosed className="size-7" />
+          </span>
           <p>Für diesen Standort sind noch keine Räume hinterlegt.</p>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {raeume.map((raum) => (
-            <RaumCard key={raum.id} raum={raum} />
+          {raeume.map((raum, i) => (
+            <RaumCard key={raum.id} raum={raum} index={i} />
           ))}
         </div>
       )}
