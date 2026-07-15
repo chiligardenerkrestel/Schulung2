@@ -1,34 +1,39 @@
 import { createContext, useContext, useState, type ReactNode } from "react"
-import {
-  STANDORTE,
-  DEFAULT_STANDORT_ID,
-  type Standort,
-} from "@/lib/mock-data"
+import { useStandorte } from "@/lib/queries"
+import type { Standort } from "@/lib/types"
+
+// Standort der Persona (Alex Berger, primär Köln) als sinnvoller Default.
+const DEFAULT_STANDORT_ID = "koeln"
 
 interface StandortContextValue {
-  /** Der aktuell aktive Standort für die weitere Navigation. */
-  aktiverStandort: Standort
-  /** Alle auswählbaren Standorte. */
+  /** ID des aktiven Standorts — immer gesetzt, auch während die Liste lädt. */
+  aktiveId: string
+  /** Aktives Standort-Objekt (undefined, solange die Liste noch lädt). */
+  aktiverStandort: Standort | undefined
+  /** Alle auswählbaren Standorte (aus dem Backend). */
   standorte: Standort[]
+  istLaden: boolean
   /** Aktiven Standort wechseln (jederzeit möglich). */
   standortWaehlen: (id: string) => void
 }
 
 const StandortContext = createContext<StandortContextValue | null>(null)
 
-const finde = (id: string): Standort =>
-  STANDORTE.find((s) => s.id === id) ?? STANDORTE[0]
-
 export function StandortProvider({ children }: { children: ReactNode }) {
-  const [aktiverStandort, setAktiverStandort] = useState<Standort>(() =>
-    finde(DEFAULT_STANDORT_ID),
-  )
+  const { data: standorte = [], isLoading } = useStandorte()
+  const [aktiveId, setAktiveId] = useState(DEFAULT_STANDORT_ID)
 
-  const standortWaehlen = (id: string) => setAktiverStandort(finde(id))
+  const aktiverStandort = standorte.find((s) => s.id === aktiveId) ?? standorte[0]
 
   return (
     <StandortContext.Provider
-      value={{ aktiverStandort, standorte: STANDORTE, standortWaehlen }}
+      value={{
+        aktiveId,
+        aktiverStandort,
+        standorte,
+        istLaden: isLoading,
+        standortWaehlen: setAktiveId,
+      }}
     >
       {children}
     </StandortContext.Provider>

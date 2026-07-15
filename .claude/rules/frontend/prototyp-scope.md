@@ -4,13 +4,16 @@ paths:
 ---
 # Frontend-Prototyp Scope
 
-## Kein Backend
+## Backend-Anbindung
 
-Der Frontend-Prototyp arbeitet **ohne Backend**. Alle Daten werden im Frontend gemockt.
+Das Frontend ist an den **Booking Service** (`backend/`) angebunden — die früheren
+Mock-Daten sind entfallen.
 
-- Mock-Daten in `frontend/src/lib/mock-data.ts` zentralisieren
-- Mock-Daten sollen realistisch sein: echte INNOQ-Standortnamen, plausible Raumnamen, realistische Zeitslots
-- Keine HTTP-Requests an ein Backend — das Backend wird an einem anderen Schulungstag gebaut und angestöpselt
+- Datenzugriff über **TanStack Query**; Hooks zentral in `frontend/src/lib/queries.ts`
+- HTTP-Client in `frontend/src/lib/api.ts` (spricht `/api`), Domänentypen in `frontend/src/lib/types.ts`
+- Im Dev-Betrieb leitet ein **Vite-Proxy** `/api` → `http://localhost:8000` (siehe `vite.config.ts`);
+  der Booking Service muss also laufen (`backend/.venv/bin/uvicorn app.main:app --port 8000`)
+- Keine absoluten Backend-URLs im Code — immer relativ über `/api`
 
 ## SPA mit Routing
 

@@ -22,7 +22,7 @@ import { useStandort } from "@/lib/standort-context"
  * zwischen genau einem der acht INNOQ-Standorte.
  */
 export function StandortSwitcher() {
-  const { aktiverStandort, standorte, standortWaehlen } = useStandort()
+  const { aktiveId, aktiverStandort, standorte, standortWaehlen } = useStandort()
 
   return (
     <SidebarMenu>
@@ -41,7 +41,7 @@ export function StandortSwitcher() {
             </div>
             <div className="flex flex-col gap-0.5 leading-none">
               <span className="text-xs text-muted-foreground">Standort</span>
-              <span className="font-semibold">{aktiverStandort.name}</span>
+              <span className="font-semibold">{aktiverStandort?.name ?? "Lädt…"}</span>
             </div>
             <ChevronsUpDown className="ml-auto size-4 opacity-60" />
           </DropdownMenuTrigger>
@@ -51,7 +51,7 @@ export function StandortSwitcher() {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuRadioGroup
-              value={aktiverStandort.id}
+              value={aktiveId}
               onValueChange={standortWaehlen}
             >
               {standorte.map((standort) => (

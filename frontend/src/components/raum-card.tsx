@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
-import type { Raum } from "@/lib/mock-data"
+import type { Raum } from "@/lib/types"
 
 function VerfuegbarkeitsBadge({ status }: { status: Raum["status"] }) {
   const verfuegbar = status === "verfuegbar"

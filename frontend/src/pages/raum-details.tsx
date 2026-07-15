@@ -13,49 +13,91 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
+import { Skeleton } from "@/components/ui/skeleton"
 import { DatumAuswahl } from "@/components/datum-auswahl"
 import { ZeitraumAuswahl, type Zeitraum } from "@/components/zeitraum-auswahl"
 import { cn } from "@/lib/utils"
-import { useBuchungen } from "@/lib/buchungen-context"
-import {
-  pruefeVerfuegbarkeit,
-  RAEUME,
-  type Verfuegbarkeitsergebnis,
-} from "@/lib/mock-data"
+import { ApiError } from "@/lib/api"
+import { useBuchungErstellen, useRaum, useVerfuegbarkeit } from "@/lib/queries"
 
 // CLVN-006 — Raumdetails einsehen (von der Raumübersicht aus erreichbar).
 export function RaumDetailsPage() {
   const { raumId } = useParams()
   const navigate = useNavigate()
-  const { buchungHinzufuegen, getBelegungenByRaum } = useBuchungen()
-  const raum = RAEUME.find((r) => r.id === raumId)
+  const { data: raum, isPending, isError } = useRaum(raumId)
+
   // CLVN-008: heutiges Datum vorausgewählt, bleibt im Buchungsprozess sichtbar.
   const [datum, setDatum] = useState<Date>(() => new Date())
   // CLVN-009: Zeitraum mit sinnvollem Standardwert; wird für die
   // Verfügbarkeitsprüfung (CLVN-010) übernommen.
-  const [zeitraum, setZeitraum] = useState<Zeitraum>({
-    start: "09:00",
-    ende: "10:00",
-  })
-  // CLVN-010: Ergebnis der Verfügbarkeitsprüfung (null = noch nicht geprüft).
-  const [ergebnis, setErgebnis] = useState<Verfuegbarkeitsergebnis | null>(null)
+  const [zeitraum, setZeitraum] = useState<Zeitraum>({ start: "09:00", ende: "10:00" })
   // CLVN-018/019: Meetingtitel (Pflichtfeld) und Fehler beim Absenden.
   const [titel, setTitel] = useState("")
   const [absendeFehler, setAbsendeFehler] = useState<string | null>(null)
 
-  // Ergebnis verwerfen, sobald sich Datum oder Zeitraum ändert.
+  const datumIso = format(datum, "yyyy-MM-dd")
+  // CLVN-010: serverseitige Verfügbarkeitsprüfung, nur auf Knopfdruck (enabled:false).
+  const verfuegbarkeit = useVerfuegbarkeit(raumId, datumIso, zeitraum.start, zeitraum.ende)
+  const buchungErstellen = useBuchungErstellen()
+
+  // Ergebnis der letzten Prüfung für den aktuell gewählten Zeitraum (undefined = noch nicht geprüft).
+  const ergebnis = verfuegbarkeit.data
+
+  // Bei Änderung von Datum/Zeitraum wechselt der Query-Key → ergebnis wird automatisch ungültig.
   const handleDatum = (neu: Date) => {
     setDatum(neu)
-    setErgebnis(null)
     setAbsendeFehler(null)
   }
   const handleZeitraum = (neu: Zeitraum) => {
     setZeitraum(neu)
-    setErgebnis(null)
     setAbsendeFehler(null)
   }
 
-  if (!raum) {
+  const pruefen = () => {
+    setAbsendeFehler(null)
+    void verfuegbarkeit.refetch()
+  }
+
+  const absenden = () => {
+    if (!raum) return
+    setAbsendeFehler(null)
+    buchungErstellen.mutate(
+      {
+        raumId: raum.id,
+        datum: datumIso,
+        start: zeitraum.start,
+        ende: zeitraum.ende,
+        titel: titel.trim(),
+      },
+      {
+        onSuccess: (buchung) => navigate(`/buchung/${buchung.id}`),
+        onError: (fehler) => {
+          if (fehler instanceof ApiError && fehler.status === 409) {
+            // QS-2: Raum wurde zwischenzeitlich belegt → Konflikte neu anzeigen.
+            setAbsendeFehler(
+              "Der Raum wurde zwischenzeitlich belegt. Bitte wähle einen anderen Zeitraum.",
+            )
+            void verfuegbarkeit.refetch()
+          } else {
+            setAbsendeFehler(
+              "Die Buchung konnte nicht gespeichert werden. Bitte versuche es erneut.",
+            )
+          }
+        },
+      },
+    )
+  }
+
+  if (isPending) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <Skeleton className="h-48 rounded-lg" />
+        <Skeleton className="h-64 rounded-lg" />
+      </div>
+    )
+  }
+
+  if (isError || !raum) {
     return (
       <div className="space-y-4">
         <p className="text-muted-foreground">Raum nicht gefunden.</p>
@@ -68,47 +110,6 @@ export function RaumDetailsPage() {
   }
 
   const verfuegbar = raum.status === "verfuegbar"
-
-  const datumIso = format(datum, "yyyy-MM-dd")
-
-  const pruefen = () =>
-    setErgebnis(
-      pruefeVerfuegbarkeit(
-        raum,
-        datumIso,
-        zeitraum.start,
-        zeitraum.ende,
-        getBelegungenByRaum(raum.id),
-      ),
-    )
-
-  const absenden = () => {
-    // Doppelbuchungsschutz: unmittelbar vor dem Speichern erneut prüfen.
-    const aktuell = pruefeVerfuegbarkeit(
-      raum,
-      datumIso,
-      zeitraum.start,
-      zeitraum.ende,
-      getBelegungenByRaum(raum.id),
-    )
-    if (!aktuell.verfuegbar) {
-      setErgebnis(aktuell)
-      setAbsendeFehler(
-        "Der Raum wurde zwischenzeitlich belegt. Bitte wähle einen anderen Zeitraum.",
-      )
-      return
-    }
-
-    const buchung = buchungHinzufuegen({
-      raumId: raum.id,
-      standortId: raum.standortId,
-      datum: datumIso,
-      start: zeitraum.start,
-      ende: zeitraum.ende,
-      titel: titel.trim(),
-    })
-    navigate(`/buchung/${buchung.id}`)
-  }
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -196,9 +197,20 @@ export function RaumDetailsPage() {
           <Button
             className="w-full transition-transform hover:scale-[1.02] active:scale-95"
             onClick={pruefen}
+            disabled={verfuegbarkeit.isFetching}
           >
-            Verfügbarkeit prüfen
+            {verfuegbarkeit.isFetching ? "Prüfe…" : "Verfügbarkeit prüfen"}
           </Button>
+
+          {verfuegbarkeit.isError && (
+            <Alert variant="destructive">
+              <CircleX />
+              <AlertTitle>Prüfung fehlgeschlagen</AlertTitle>
+              <AlertDescription>
+                Die Verfügbarkeit konnte nicht geprüft werden. Läuft der Booking Service?
+              </AlertDescription>
+            </Alert>
+          )}
 
           {ergebnis &&
             (ergebnis.verfuegbar ? (
@@ -256,9 +268,9 @@ export function RaumDetailsPage() {
               <Button
                 className="w-full transition-transform hover:scale-[1.02] active:scale-95"
                 onClick={absenden}
-                disabled={titel.trim() === ""}
+                disabled={titel.trim() === "" || buchungErstellen.isPending}
               >
-                Buchung absenden
+                {buchungErstellen.isPending ? "Speichere…" : "Buchung absenden"}
               </Button>
             </>
           )}

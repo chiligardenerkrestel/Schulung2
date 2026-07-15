@@ -10,18 +10,28 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Konfetti } from "@/components/konfetti"
 import { cn } from "@/lib/utils"
-import { useBuchungen } from "@/lib/buchungen-context"
-import { RAEUME, STANDORTE } from "@/lib/mock-data"
+import { useBuchung, useRaum, useStandorte } from "@/lib/queries"
 
 // CLVN-020 — Buchungsbestätigung erhalten.
 export function BuchungBestaetigungPage() {
   const { buchungId } = useParams()
-  const { getBuchung } = useBuchungen()
-  const buchung = buchungId ? getBuchung(buchungId) : undefined
+  const { data: buchung, isPending, isError } = useBuchung(buchungId)
+  const { data: raum } = useRaum(buchung?.raumId)
+  const { data: standorte } = useStandorte()
 
-  if (!buchung) {
+  if (isPending) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <Skeleton className="h-12 rounded-lg" />
+        <Skeleton className="h-56 rounded-lg" />
+      </div>
+    )
+  }
+
+  if (isError || !buchung) {
     return (
       <div className="mx-auto max-w-2xl space-y-4">
         <p className="text-muted-foreground">Buchung nicht gefunden.</p>
@@ -36,8 +46,7 @@ export function BuchungBestaetigungPage() {
     )
   }
 
-  const raum = RAEUME.find((r) => r.id === buchung.raumId)
-  const standort = STANDORTE.find((s) => s.id === buchung.standortId)
+  const standort = standorte?.find((s) => s.id === buchung.standortId)
   const datum = new Date(`${buchung.datum}T00:00:00`)
 
   return (

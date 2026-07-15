@@ -1,25 +1,28 @@
 import { format } from "date-fns"
 import { de } from "date-fns/locale"
-import { CalendarClock, Clock, MapPin } from "lucide-react"
+import { CalendarClock, Clock, MapPin, TriangleAlert } from "lucide-react"
 import { Link } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
-import { useBuchungen, type Buchung } from "@/lib/buchungen-context"
-import { RAEUME, STANDORTE } from "@/lib/mock-data"
+import { useBuchungen, useRaeume, useStandorte } from "@/lib/queries"
+import type { Buchung } from "@/lib/types"
 
 function BuchungKarte({
   buchung,
+  raumName,
+  standortName,
   vergangen,
   index = 0,
 }: {
   buchung: Buchung
+  raumName?: string
+  standortName?: string
   vergangen: boolean
   index?: number
 }) {
-  const raum = RAEUME.find((r) => r.id === buchung.raumId)
-  const standort = STANDORTE.find((s) => s.id === buchung.standortId)
   const datum = new Date(`${buchung.datum}T00:00:00`)
 
   return (
@@ -40,8 +43,8 @@ function BuchungKarte({
         <div className="flex items-center gap-2">
           <MapPin className="size-4" />
           <span>
-            <span className="font-medium text-foreground">{raum?.name}</span>
-            {standort && <> · {standort.name}</>}
+            <span className="font-medium text-foreground">{raumName}</span>
+            {standortName && <> · {standortName}</>}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -61,7 +64,39 @@ function BuchungKarte({
 
 // CLVN-023 — Übersicht aller eigenen Raumbuchungen.
 export function MeineBuchungenPage() {
-  const { buchungen } = useBuchungen()
+  const { data: buchungen, isPending, isError } = useBuchungen()
+  const { data: raeume } = useRaeume({})
+  const { data: standorte } = useStandorte()
+
+  const raumName = (id: string) => raeume?.find((r) => r.id === id)?.name
+  const standortName = (id: string) => standorte?.find((s) => s.id === id)?.name
+
+  if (isPending) {
+    return (
+      <div className="space-y-6">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Meine Buchungen</h1>
+          <p className="text-muted-foreground">Übersicht deiner Raumbuchungen</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-32 rounded-lg" />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-16 text-center text-muted-foreground">
+        <span className="flex size-14 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+          <TriangleAlert className="size-7" />
+        </span>
+        <p>Buchungen konnten nicht geladen werden. Läuft der Booking Service?</p>
+      </div>
+    )
+  }
 
   const jetzt = new Date()
   const alsDatum = (b: Buchung, zeit: string) => new Date(`${b.datum}T${zeit}:00`)
@@ -77,12 +112,8 @@ export function MeineBuchungenPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Meine Buchungen
-        </h1>
-        <p className="text-muted-foreground">
-          Übersicht deiner Raumbuchungen
-        </p>
+        <h1 className="text-2xl font-semibold tracking-tight">Meine Buchungen</h1>
+        <p className="text-muted-foreground">Übersicht deiner Raumbuchungen</p>
       </div>
 
       {buchungen.length === 0 ? (
@@ -99,12 +130,17 @@ export function MeineBuchungenPage() {
         <div className="space-y-6">
           {anstehend.length > 0 && (
             <section className="space-y-3">
-              <h2 className="text-sm font-medium text-muted-foreground">
-                Anstehend
-              </h2>
+              <h2 className="text-sm font-medium text-muted-foreground">Anstehend</h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 {anstehend.map((b, i) => (
-                  <BuchungKarte key={b.id} buchung={b} vergangen={false} index={i} />
+                  <BuchungKarte
+                    key={b.id}
+                    buchung={b}
+                    raumName={raumName(b.raumId)}
+                    standortName={standortName(b.standortId)}
+                    vergangen={false}
+                    index={i}
+                  />
                 ))}
               </div>
             </section>
@@ -112,12 +148,17 @@ export function MeineBuchungenPage() {
 
           {vergangen.length > 0 && (
             <section className="space-y-3">
-              <h2 className="text-sm font-medium text-muted-foreground">
-                Vergangen
-              </h2>
+              <h2 className="text-sm font-medium text-muted-foreground">Vergangen</h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 {vergangen.map((b, i) => (
-                  <BuchungKarte key={b.id} buchung={b} vergangen index={i} />
+                  <BuchungKarte
+                    key={b.id}
+                    buchung={b}
+                    raumName={raumName(b.raumId)}
+                    standortName={standortName(b.standortId)}
+                    vergangen
+                    index={i}
+                  />
                 ))}
               </div>
             </section>

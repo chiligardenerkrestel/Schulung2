@@ -102,7 +102,7 @@ export function AppShell() {
           <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <span>Standort:</span>
             <span className="rounded-full bg-accent px-2.5 py-0.5 font-medium text-accent-foreground">
-              {aktiverStandort.name}
+              {aktiverStandort?.name ?? "…"}
             </span>
           </div>
         </header>
