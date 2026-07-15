@@ -13,7 +13,7 @@ agentic-se/
 │   │   ├── user-journeys/
 │   │   ├── user-story-maps/
 │   └── CLAUDE.md
-├── frontend/                   # React Frontend (noch nicht erstellt)
-├── backend/                    # Backend Projekt (noch nicht erstellt)
+├── frontend/                   # React SPA (Prototyp) — siehe .claude/rules/frontend/
+├── backend/                    # Booking Service (Python/FastAPI/SQLite) — siehe .claude/rules/backend/
 └── scripts/                    # Hilfsskripte
 ```
