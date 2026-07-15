@@ -1,0 +1,64 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
+
+export type Theme = "light" | "dark" | "system"
+
+const STORAGE_KEY = "calvin-theme"
+
+interface ThemeContextValue {
+  /** Vom Nutzer gewählte Einstellung (inkl. "system"). */
+  theme: Theme
+  setTheme: (theme: Theme) => void
+}
+
+const ThemeContext = createContext<ThemeContextValue | null>(null)
+
+function systemBevorzugtDunkel(): boolean {
+  return window.matchMedia("(prefers-color-scheme: dark)").matches
+}
+
+/** Setzt/entfernt die `.dark`-Klasse auf <html> anhand der Einstellung. */
+function anwenden(theme: Theme): void {
+  const dunkel = theme === "dark" || (theme === "system" && systemBevorzugtDunkel())
+  document.documentElement.classList.toggle("dark", dunkel)
+}
+
+function initialesTheme(): Theme {
+  const gespeichert = localStorage.getItem(STORAGE_KEY)
+  if (gespeichert === "light" || gespeichert === "dark" || gespeichert === "system") {
+    return gespeichert
+  }
+  return "system" // System-Präferenz als Default
+}
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [theme, setThemeState] = useState<Theme>(initialesTheme)
+
+  useEffect(() => {
+    anwenden(theme)
+  }, [theme])
+
+  // Bei "system" live auf Änderungen der OS-Präferenz reagieren.
+  useEffect(() => {
+    if (theme !== "system") return
+    const mql = window.matchMedia("(prefers-color-scheme: dark)")
+    const handler = () => anwenden("system")
+    mql.addEventListener("change", handler)
+    return () => mql.removeEventListener("change", handler)
+  }, [theme])
+
+  const setTheme = (neu: Theme) => {
+    localStorage.setItem(STORAGE_KEY, neu)
+    setThemeState(neu)
+  }
+
+  return <ThemeContext.Provider value={{ theme, setTheme }}>{children}</ThemeContext.Provider>
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useTheme() {
+  const ctx = useContext(ThemeContext)
+  if (!ctx) {
+    throw new Error("useTheme muss innerhalb von ThemeProvider genutzt werden")
+  }
+  return ctx
+}
