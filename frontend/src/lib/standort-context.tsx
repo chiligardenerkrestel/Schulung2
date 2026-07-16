@@ -21,9 +21,14 @@ const StandortContext = createContext<StandortContextValue | null>(null)
 
 export function StandortProvider({ children }: { children: ReactNode }) {
   const { data: standorte = [], isLoading } = useStandorte()
-  const [aktiveId, setAktiveId] = useState(DEFAULT_STANDORT_ID)
+  const [gewaehlteId, setGewaehlteId] = useState(DEFAULT_STANDORT_ID)
 
-  const aktiverStandort = standorte.find((s) => s.id === aktiveId) ?? standorte[0]
+  // Existiert die gewählte ID (noch) nicht, fällt die Anzeige auf den ersten
+  // Standort zurück. `aktiveId` folgt dem tatsächlich angezeigten Standort,
+  // damit gefilterte ID und Anzeige nie auseinanderlaufen (rein abgeleitet,
+  // kein Effekt nötig).
+  const aktiverStandort = standorte.find((s) => s.id === gewaehlteId) ?? standorte[0]
+  const aktiveId = aktiverStandort?.id ?? gewaehlteId
 
   return (
     <StandortContext.Provider
@@ -32,7 +37,7 @@ export function StandortProvider({ children }: { children: ReactNode }) {
         aktiverStandort,
         standorte,
         istLaden: isLoading,
-        standortWaehlen: setAktiveId,
+        standortWaehlen: setGewaehlteId,
       }}
     >
       {children}

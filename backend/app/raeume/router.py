@@ -6,6 +6,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
+from app.buchungen.schemas import DATUM_MUSTER, ZEIT_MUSTER
 from app.raeume import service
 from app.raeume.schemas import Ausstattung, Raum, Verfuegbarkeitsergebnis
 
@@ -29,8 +30,8 @@ def hole_raum(raum_id: str) -> Raum:
 @router.get("/{raum_id}/verfuegbarkeit", response_model=Verfuegbarkeitsergebnis)
 def pruefe_verfuegbarkeit(
     raum_id: str,
-    datum: Annotated[str, Query()],
-    start: Annotated[str, Query()],
-    ende: Annotated[str, Query()],
+    datum: Annotated[str, Query(pattern=DATUM_MUSTER)],
+    start: Annotated[str, Query(pattern=ZEIT_MUSTER)],
+    ende: Annotated[str, Query(pattern=ZEIT_MUSTER)],
 ) -> Verfuegbarkeitsergebnis:
     return service.verfuegbarkeit(raum_id, datum, start, ende)

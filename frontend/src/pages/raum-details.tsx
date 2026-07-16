@@ -242,6 +242,16 @@ export function RaumDetailsPage() {
               </Alert>
             ))}
 
+          {/* Außerhalb des Verfügbar-Blocks: bleibt sichtbar, auch wenn ein 409
+              den Verfügbarkeitsstatus per refetch auf "belegt" zurücksetzt (QS-2). */}
+          {absendeFehler && (
+            <Alert variant="destructive">
+              <CircleX />
+              <AlertTitle>Buchung fehlgeschlagen</AlertTitle>
+              <AlertDescription>{absendeFehler}</AlertDescription>
+            </Alert>
+          )}
+
           {ergebnis?.verfuegbar && (
             <>
               <Separator />
@@ -256,14 +266,6 @@ export function RaumDetailsPage() {
                   placeholder="z.B. Team-Meeting Projekt Calvin"
                 />
               </div>
-
-              {absendeFehler && (
-                <Alert variant="destructive">
-                  <CircleX />
-                  <AlertTitle>Buchung fehlgeschlagen</AlertTitle>
-                  <AlertDescription>{absendeFehler}</AlertDescription>
-                </Alert>
-              )}
 
               <Button
                 className="w-full transition-transform hover:scale-[1.02] active:scale-95"

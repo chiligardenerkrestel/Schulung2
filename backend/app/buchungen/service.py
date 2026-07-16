@@ -98,8 +98,9 @@ def erstelle(daten: BuchungErstellen) -> Buchung:
 
 def storniere(buchung_id: str) -> None:
     """CLVN-026: Storniert (löscht) eine Buchung."""
-    if repository.loesche(buchung_id) == 0:
-        raise RessourceNichtGefunden("Buchung", buchung_id)
+    with transaction() as conn:
+        if repository.loesche(conn, buchung_id) == 0:
+            raise RessourceNichtGefunden("Buchung", buchung_id)
 
 
 def aendere(buchung_id: str, daten: BuchungAendern) -> Buchung:

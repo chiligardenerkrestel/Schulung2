@@ -6,8 +6,12 @@ import re
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-_DATUM = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-_ZEIT = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+# Wiederverwendbare Muster (auch für Query-Validierung in raeume/router.py).
+DATUM_MUSTER = r"^\d{4}-\d{2}-\d{2}$"
+ZEIT_MUSTER = r"^([01]\d|2[0-3]):[0-5]\d$"
+
+_DATUM = re.compile(DATUM_MUSTER)
+_ZEIT = re.compile(ZEIT_MUSTER)
 
 
 def _pruefe_datum(wert: str) -> str:

@@ -114,8 +114,10 @@ def aktualisiere(
     )
 
 
-def loesche(buchung_id: str) -> int:
-    """Löscht eine Buchung; gibt die Anzahl gelöschter Zeilen zurück."""
-    with read_connection() as conn:
-        cursor = conn.execute("DELETE FROM buchungen WHERE id = ?", (buchung_id,))
-        return cursor.rowcount
+def loesche(conn: sqlite3.Connection, buchung_id: str) -> int:
+    """Löscht eine Buchung; gibt die Anzahl gelöschter Zeilen zurück.
+
+    Schreibend — der Aufrufer stellt die Transaktion (``transaction()``) bereit.
+    """
+    cursor = conn.execute("DELETE FROM buchungen WHERE id = ?", (buchung_id,))
+    return cursor.rowcount
