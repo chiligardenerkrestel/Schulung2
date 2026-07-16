@@ -20,6 +20,7 @@ import {
 import { StandortSwitcher } from "@/components/standort-switcher"
 import { ModeToggle } from "@/components/mode-toggle"
 import { EasterEgg } from "@/components/easter-egg"
+import { SnakeGame } from "@/components/snake-game"
 import { useStandort } from "@/lib/standort-context"
 
 const navigation = [
@@ -47,6 +48,24 @@ export function AppShell() {
     // Zähler zurücksetzen, wenn die Klicks zu langsam kommen.
     resetTimerRef.current = window.setTimeout(() => {
       klicksRef.current = 0
+    }, 1500)
+  }
+
+  // Snake-Spiel: 3 schnelle Klicks auf "INNOQ Raumbuchung".
+  const [snakeAktiv, setSnakeAktiv] = useState(false)
+  const snakeKlicksRef = useRef(0)
+  const snakeResetRef = useRef<number>(0)
+
+  const handleFooterKlick = () => {
+    snakeKlicksRef.current += 1
+    window.clearTimeout(snakeResetRef.current)
+    if (snakeKlicksRef.current >= 3) {
+      snakeKlicksRef.current = 0
+      setSnakeAktiv(true)
+      return
+    }
+    snakeResetRef.current = window.setTimeout(() => {
+      snakeKlicksRef.current = 0
     }, 1500)
   }
 
@@ -92,7 +111,10 @@ export function AppShell() {
           </SidebarGroup>
         </SidebarContent>
         <SidebarFooter>
-          <span className="px-2 text-xs text-muted-foreground">
+          <span
+            onClick={handleFooterKlick}
+            className="cursor-pointer select-none px-2 text-xs text-muted-foreground"
+          >
             INNOQ Raumbuchung
           </span>
         </SidebarFooter>
@@ -115,6 +137,7 @@ export function AppShell() {
         </main>
       </SidebarInset>
       {eggAktiv && <EasterEgg onEnde={() => setEggAktiv(false)} />}
+      {snakeAktiv && <SnakeGame onEnde={() => setSnakeAktiv(false)} />}
     </SidebarProvider>
   )
 }
