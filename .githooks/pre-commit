@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+#
+# Pre-Commit-Hook: Linter, TypeChecker und Code-Formatter für beide Stacks.
+#
+#   Backend  (backend/):  ruff format --check · ruff check · mypy
+#   Frontend (frontend/): prettier --check · eslint · tsc
+#
+# Formatter und Linter prüfen nur die tatsächlich gestagten Dateien
+# (lint-staged-Prinzip) — vorbestehende Verstöße in unberührten Dateien
+# blockieren einen Commit also nicht. Die TypeChecker (tsc/mypy) brauchen den
+# Projektkontext und laufen deshalb über den gesamten betroffenen Stack.
+#
+# Es wird ausschließlich geprüft (kein Auto-Fix); bei Verstößen bricht der
+# Commit ab.
+#
+# Aktivierung (einmalig, versioniert über core.hooksPath):
+#   git config core.hooksPath .githooks
+#
+set -uo pipefail
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT"
+
+# Gegen HEAD gestagte Dateien (Added/Copied/Modified/Renamed), null-delimitiert.
+mapfile -d '' -t STAGED < <(git diff --cached -z --name-only --diff-filter=ACMR)
+
+# Nach Stack partitionieren und Pfade relativ zum Stack-Verzeichnis ablegen.
+backend_py=()
+frontend_all=()
+frontend_ts=()
+backend_touched=0
+frontend_touched=0
+for f in "${STAGED[@]}"; do
+  case "$f" in
+    backend/*)
+      backend_touched=1
+      case "$f" in *.py) backend_py+=("${f#backend/}") ;; esac
+      ;;
+    frontend/*)
+      frontend_touched=1
+      rel="${f#frontend/}"
+      frontend_all+=("$rel")
+      case "$rel" in *.ts | *.tsx) frontend_ts+=("$rel") ;; esac
+      ;;
+  esac
+done
+
+FAILED=0
+run() {
+  # run "<Label>" <cmd...> — führt einen Check aus und merkt sich Fehler.
+  local label="$1"
+  shift
+  echo "▶ $label"
+  if ! "$@"; then
+    echo "✖ $label fehlgeschlagen"
+    FAILED=1
+  fi
+}
+
+# ---------------------------------------------------------------- Backend ---
+if [ "$backend_touched" -eq 1 ]; then
+  echo "── Backend (Python) ─────────────────────────────────"
+  if [ -x "$REPO_ROOT/backend/.venv/bin/ruff" ]; then
+    RUFF="$REPO_ROOT/backend/.venv/bin/ruff"
+  else
+    RUFF="ruff"
+  fi
+  if [ -x "$REPO_ROOT/backend/.venv/bin/mypy" ]; then
+    MYPY="$REPO_ROOT/backend/.venv/bin/mypy"
+  else
+    MYPY="mypy"
+  fi
+
+  if [ "${#backend_py[@]}" -gt 0 ]; then
+    run "ruff format --check (Formatter)" env -C backend "$RUFF" format --check -- "${backend_py[@]}"
+    run "ruff check (Linter)"             env -C backend "$RUFF" check -- "${backend_py[@]}"
+  fi
+  # TypeChecker braucht Projektkontext → gesamtes app/-Paket.
+  run "mypy (TypeChecker)" env -C backend "$MYPY" app
+fi
+
+# --------------------------------------------------------------- Frontend ---
+if [ "$frontend_touched" -eq 1 ]; then
+  echo "── Frontend (TypeScript) ────────────────────────────"
+  FE_BIN="$REPO_ROOT/frontend/node_modules/.bin"
+
+  if [ "${#frontend_all[@]}" -gt 0 ]; then
+    run "prettier --check (Formatter)" env -C frontend "$FE_BIN/prettier" --check --ignore-unknown -- "${frontend_all[@]}"
+  fi
+  if [ "${#frontend_ts[@]}" -gt 0 ]; then
+    run "eslint (Linter)" env -C frontend "$FE_BIN/eslint" -- "${frontend_ts[@]}"
+  fi
+  # TypeChecker braucht Projektkontext → gesamtes Projekt (tsc -b).
+  run "tsc (TypeChecker)" env -C frontend "$FE_BIN/tsc" -b
+fi
+
+if [ "$FAILED" -ne 0 ]; then
+  echo ""
+  echo "✖ Pre-Commit-Checks fehlgeschlagen — Commit abgebrochen."
+  echo "  Formatierung fixen:  (backend) ruff format .   (frontend) npm --prefix frontend run format"
+  echo "  Danach die korrigierten Dateien erneut stagen und committen."
+  exit 1
+fi
+
+echo "✔ Alle Pre-Commit-Checks bestanden."
+exit 0

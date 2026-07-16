@@ -17,6 +17,10 @@ paths:
 |---|---|
 | Dev-Server starten | `cd frontend && npm run dev` |
 | Build erstellen | `cd frontend && npm run build` |
+| Linten | `cd frontend && npm run lint` |
+| Typen prüfen | `cd frontend && npm run typecheck` |
+| Formatieren | `cd frontend && npm run format` |
+| Formatierung prüfen | `cd frontend && npm run format:check` |
 | ShadCN Komponente hinzufügen | `cd frontend && npx shadcn@latest add <name> --overwrite` |
 | Mehrere Komponenten auf einmal | `cd frontend && npx shadcn@latest add button dialog card --overwrite` |
 | Verfügbare Komponenten anzeigen | `cd frontend && npx shadcn@latest list` |
