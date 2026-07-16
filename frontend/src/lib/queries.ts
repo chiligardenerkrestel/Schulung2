@@ -58,3 +58,24 @@ export function useBuchungErstellen() {
     },
   })
 }
+
+/** CLVN-028: mehrere Räume (auch standortübergreifend) in einem Vorgang buchen. */
+export function useSammelbuchungErstellen() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: api.sammelbuchungErstellen,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["buchungen"] })
+      void queryClient.invalidateQueries({ queryKey: ["raeume"] })
+      void queryClient.invalidateQueries({ queryKey: ["verfuegbarkeit"] })
+    },
+  })
+}
+
+export function useSammelbuchung(gruppeId: string | undefined) {
+  return useQuery({
+    queryKey: ["sammelbuchung", gruppeId],
+    queryFn: () => api.sammelbuchung(gruppeId as string),
+    enabled: gruppeId != null,
+  })
+}

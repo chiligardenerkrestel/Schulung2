@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { CalendarCheck, DoorOpen, Search } from "lucide-react"
+import { CalendarCheck, CalendarPlus, DoorOpen, Search } from "lucide-react"
 import { Link, Outlet, useLocation } from "react-router-dom"
 import {
   Sidebar,
@@ -20,15 +20,20 @@ import {
 import { StandortSwitcher } from "@/components/standort-switcher"
 import { ModeToggle } from "@/components/mode-toggle"
 import { EasterEgg } from "@/components/easter-egg"
+import { SammelbuchungLeiste } from "@/components/sammelbuchung-leiste"
+import { Badge } from "@/components/ui/badge"
 import { useStandort } from "@/lib/standort-context"
+import { useAuswahl } from "@/lib/auswahl-context"
 
 const navigation = [
   { titel: "Räume finden", pfad: "/", icon: Search },
+  { titel: "Sammelbuchung", pfad: "/sammelbuchung", icon: CalendarPlus },
   { titel: "Meine Buchungen", pfad: "/buchungen", icon: CalendarCheck },
 ]
 
 export function AppShell() {
   const { aktiverStandort } = useStandort()
+  const { anzahl } = useAuswahl()
   const { pathname } = useLocation()
 
   // Easter Egg: 3 schnelle Klicks auf "Calvin".
@@ -84,6 +89,11 @@ export function AppShell() {
                       <span className="transition-transform duration-300 group-hover/menu-button:translate-x-0.5">
                         {eintrag.titel}
                       </span>
+                      {eintrag.pfad === "/sammelbuchung" && anzahl > 0 && (
+                        <Badge className="ml-auto h-5 min-w-5 justify-center px-1.5">
+                          {anzahl}
+                        </Badge>
+                      )}
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))}
@@ -114,6 +124,7 @@ export function AppShell() {
           <Outlet />
         </main>
       </SidebarInset>
+      <SammelbuchungLeiste />
       {eggAktiv && <EasterEgg onEnde={() => setEggAktiv(false)} />}
     </SidebarProvider>
   )

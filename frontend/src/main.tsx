@@ -6,6 +6,7 @@ import "./index.css"
 import App from "./App"
 import { ThemeProvider } from "@/lib/theme"
 import { StandortProvider } from "@/lib/standort-context"
+import { AuswahlProvider } from "@/lib/auswahl-context"
 
 const queryClient = new QueryClient()
 
@@ -15,7 +16,9 @@ createRoot(document.getElementById("root")!).render(
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <StandortProvider>
-            <App />
+            <AuswahlProvider>
+              <App />
+            </AuswahlProvider>
           </StandortProvider>
         </BrowserRouter>
       </QueryClientProvider>

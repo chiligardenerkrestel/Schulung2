@@ -55,6 +55,8 @@ export interface Buchung {
   ende: string
   titel: string
   notiz?: string
+  /** Verknüpft gemeinsam angelegte Buchungen einer Sammelbuchung (CLVN-028). */
+  gruppeId?: string
 }
 
 /** Eingabe zum Anlegen einer Buchung. */
@@ -65,4 +67,27 @@ export interface BuchungErstellen {
   ende: string
   titel: string
   notiz?: string
+}
+
+/** Eingabe zum Anlegen einer Sammelbuchung (CLVN-028): ein Zeitfenster, mehrere Räume. */
+export interface SammelbuchungErstellen {
+  raumIds: string[]
+  datum: string
+  start: string
+  ende: string
+  titel: string
+  notiz?: string
+}
+
+/** Ergebnis einer Sammelbuchung: die gemeinsam angelegten Buchungen. */
+export interface Sammelbuchung {
+  gruppeId: string
+  buchungen: Buchung[]
+}
+
+/** Ein Raum einer Sammelbuchung, der im gewählten Zeitraum belegt ist (HTTP 409). */
+export interface RaumKonflikt {
+  raumId: string
+  raumName: string
+  konflikte: Belegung[]
 }

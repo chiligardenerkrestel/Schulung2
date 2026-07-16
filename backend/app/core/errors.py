@@ -6,6 +6,7 @@ zentral über Exception-Handler in app.main.
 
 from __future__ import annotations
 
+from app.buchungen.schemas import RaumKonflikt
 from app.raeume.schemas import Belegung
 
 
@@ -23,6 +24,17 @@ class BuchungsKonflikt(Exception):
 
     def __init__(self, konflikte: list[Belegung]) -> None:
         super().__init__("Der Raum ist im gewählten Zeitraum bereits belegt")
+        self.konflikte = konflikte
+
+
+class SammelbuchungsKonflikt(Exception):
+    """QS-2: Mindestens ein Raum der Sammelbuchung ist im gewählten Zeitraum belegt.
+
+    Alles-oder-nichts: Bei einem Konflikt wird keine der Buchungen angelegt.
+    """
+
+    def __init__(self, konflikte: list[RaumKonflikt]) -> None:
+        super().__init__("Mindestens ein Raum ist im gewählten Zeitraum bereits belegt")
         self.konflikte = konflikte
 
 

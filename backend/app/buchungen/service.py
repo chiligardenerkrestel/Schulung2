@@ -6,8 +6,20 @@ import sqlite3
 from uuid import uuid4
 
 from app.buchungen import repository
-from app.buchungen.schemas import Buchung, BuchungAendern, BuchungErstellen
-from app.core.errors import BuchungsKonflikt, RessourceNichtGefunden, UngueltigeAnfrage
+from app.buchungen.schemas import (
+    Buchung,
+    BuchungAendern,
+    BuchungErstellen,
+    RaumKonflikt,
+    Sammelbuchung,
+    SammelbuchungErstellen,
+)
+from app.core.errors import (
+    BuchungsKonflikt,
+    RessourceNichtGefunden,
+    SammelbuchungsKonflikt,
+    UngueltigeAnfrage,
+)
 from app.db import read_connection, transaction
 from app.raeume import repository as raeume_repository
 from app.raeume.schemas import Belegung, Verfuegbarkeitsergebnis
@@ -94,6 +106,59 @@ def erstelle(daten: BuchungErstellen) -> Buchung:
             # UNIQUE-Constraint als Backstop gegen exakt gleiche Zeitfenster.
             raise BuchungsKonflikt([]) from fehler
     return finde(buchung_id)
+
+
+def finde_gruppe(gruppe_id: str) -> Sammelbuchung:
+    """Lädt eine Sammelbuchung anhand ihrer Gruppen-ID (CLVN-028)."""
+    rows = repository.waehle_gruppe(gruppe_id)
+    if not rows:
+        raise RessourceNichtGefunden("Sammelbuchung", gruppe_id)
+    buchungen = [Buchung.model_validate(dict(row)) for row in rows]
+    return Sammelbuchung(gruppeId=gruppe_id, buchungen=buchungen)
+
+
+def erstelle_sammel(daten: SammelbuchungErstellen) -> Sammelbuchung:
+    """CLVN-028: Bucht mehrere Räume (auch standortübergreifend) atomar im selben Zeitraum.
+
+    Alles-oder-nichts (QS-2): Ist auch nur ein Raum belegt, wird keine Buchung angelegt.
+    """
+    _pruefe_zeitraum(daten.start, daten.ende)
+    # Räume vorab prüfen (404, falls einer fehlt) und Namen für Konfliktmeldungen merken.
+    namen = {raum_id: str(_raum_oder_fehler(raum_id)["name"]) for raum_id in daten.raum_ids}
+    gruppe_id = uuid4().hex
+    with transaction() as conn:
+        konflikte: list[RaumKonflikt] = []
+        for raum_id in daten.raum_ids:
+            ueberlappungen = repository.ueberlappungen(
+                conn, raum_id, daten.datum, daten.start, daten.ende
+            )
+            if ueberlappungen:
+                konflikte.append(
+                    RaumKonflikt(
+                        raumId=raum_id,
+                        raumName=namen[raum_id],
+                        konflikte=_zu_belegungen(ueberlappungen),
+                    )
+                )
+        if konflikte:
+            raise SammelbuchungsKonflikt(konflikte)
+        try:
+            for raum_id in daten.raum_ids:
+                repository.fuege_ein(
+                    conn,
+                    uuid4().hex,
+                    raum_id,
+                    daten.datum,
+                    daten.start,
+                    daten.ende,
+                    daten.titel,
+                    daten.notiz,
+                    gruppe_id,
+                )
+        except sqlite3.IntegrityError as fehler:
+            # UNIQUE-Constraint als Backstop gegen exakt gleiche Zeitfenster.
+            raise SammelbuchungsKonflikt([]) from fehler
+    return finde_gruppe(gruppe_id)
 
 
 def storniere(buchung_id: str) -> None:

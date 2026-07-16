@@ -6,6 +6,8 @@ import re
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.raeume.schemas import Belegung
+
 # Wiederverwendbare Muster (auch für Query-Validierung in raeume/router.py).
 DATUM_MUSTER = r"^\d{4}-\d{2}-\d{2}$"
 ZEIT_MUSTER = r"^([01]\d|2[0-3]):[0-5]\d$"
@@ -79,3 +81,58 @@ class Buchung(BaseModel):
     ende: str
     titel: str
     notiz: str | None = None
+    # Verknüpft gemeinsam angelegte Buchungen einer Sammelbuchung (CLVN-028);
+    # None bei einer Einzelbuchung.
+    gruppe_id: str | None = Field(default=None, alias="gruppeId")
+
+
+class SammelbuchungErstellen(BaseModel):
+    """Eingabe zum Anlegen einer Sammelbuchung (CLVN-028).
+
+    Ein gemeinsames Zeitfenster und ein Titel gelten für mehrere Räume, die auch
+    an unterschiedlichen Standorten liegen dürfen.
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    raum_ids: list[str] = Field(alias="raumIds", min_length=1)
+    datum: str
+    start: str
+    ende: str
+    titel: str = Field(min_length=1)
+    notiz: str | None = None
+
+    _v_datum = field_validator("datum")(_pruefe_datum)
+    _v_start = field_validator("start")(_pruefe_zeit)
+    _v_ende = field_validator("ende")(_pruefe_zeit)
+
+    @field_validator("raum_ids")
+    @classmethod
+    def _v_raum_ids(cls, wert: list[str]) -> list[str]:
+        # Duplikate entfernen (Reihenfolge bewahren); leere IDs ablehnen.
+        eindeutig: list[str] = []
+        for raum_id in wert:
+            if not raum_id:
+                raise ValueError("raumIds darf keine leeren Werte enthalten")
+            if raum_id not in eindeutig:
+                eindeutig.append(raum_id)
+        return eindeutig
+
+
+class RaumKonflikt(BaseModel):
+    """Ein Raum einer Sammelbuchung, der im gewählten Zeitraum bereits belegt ist."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    raum_id: str = Field(alias="raumId")
+    raum_name: str = Field(alias="raumName")
+    konflikte: list[Belegung]
+
+
+class Sammelbuchung(BaseModel):
+    """Ergebnis einer Sammelbuchung: die gemeinsam angelegten Buchungen (CLVN-028)."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    gruppe_id: str = Field(alias="gruppeId")
+    buchungen: list[Buchung]

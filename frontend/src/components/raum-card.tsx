@@ -1,6 +1,7 @@
-import { ArrowRight, Users } from "lucide-react"
+import { ArrowRight, Check, Plus, Users } from "lucide-react"
 import { Link } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -9,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
+import { useAuswahl } from "@/lib/auswahl-context"
 import type { Raum } from "@/lib/types"
 
 function VerfuegbarkeitsBadge({ status }: { status: Raum["status"] }) {
@@ -38,6 +40,8 @@ function VerfuegbarkeitsBadge({ status }: { status: Raum["status"] }) {
 
 export function RaumCard({ raum, index = 0 }: { raum: Raum; index?: number }) {
   const verfuegbar = raum.status === "verfuegbar"
+  const { istAusgewaehlt, umschalten } = useAuswahl()
+  const ausgewaehlt = istAusgewaehlt(raum.id)
   return (
     <Card
       style={{ animationDelay: `${index * 70}ms` }}
@@ -85,7 +89,7 @@ export function RaumCard({ raum, index = 0 }: { raum: Raum; index?: number }) {
           ))}
         </div>
       </CardContent>
-      <CardFooter>
+      <CardFooter className="justify-between gap-2">
         <Link
           to={`/raum/${raum.id}`}
           className="flex items-center gap-1 text-sm font-medium text-primary"
@@ -93,6 +97,17 @@ export function RaumCard({ raum, index = 0 }: { raum: Raum; index?: number }) {
           Details ansehen
           <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
         </Link>
+        {/* CLVN-028: Raum zur standortübergreifenden Sammelbuchung hinzufügen. */}
+        <Button
+          variant={ausgewaehlt ? "default" : "outline"}
+          size="sm"
+          onClick={() => umschalten(raum)}
+          aria-pressed={ausgewaehlt}
+          className="transition-transform active:scale-95"
+        >
+          {ausgewaehlt ? <Check className="size-4" /> : <Plus className="size-4" />}
+          {ausgewaehlt ? "Ausgewählt" : "Sammelbuchung"}
+        </Button>
       </CardFooter>
     </Card>
   )

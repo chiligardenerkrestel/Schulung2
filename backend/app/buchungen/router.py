@@ -5,7 +5,13 @@ from __future__ import annotations
 from fastapi import APIRouter, Query, Response, status
 
 from app.buchungen import service
-from app.buchungen.schemas import Buchung, BuchungAendern, BuchungErstellen
+from app.buchungen.schemas import (
+    Buchung,
+    BuchungAendern,
+    BuchungErstellen,
+    Sammelbuchung,
+    SammelbuchungErstellen,
+)
 
 router = APIRouter(prefix="/buchungen", tags=["Buchungen"])
 
@@ -21,6 +27,17 @@ def liste_buchungen(
 @router.post("", response_model=Buchung, status_code=status.HTTP_201_CREATED)
 def erstelle_buchung(daten: BuchungErstellen) -> Buchung:
     return service.erstelle(daten)
+
+
+@router.post("/sammel", response_model=Sammelbuchung, status_code=status.HTTP_201_CREATED)
+def erstelle_sammelbuchung(daten: SammelbuchungErstellen) -> Sammelbuchung:
+    """CLVN-028: Mehrere Räume (auch standortübergreifend) in einem Vorgang buchen."""
+    return service.erstelle_sammel(daten)
+
+
+@router.get("/gruppe/{gruppe_id}", response_model=Sammelbuchung)
+def hole_sammelbuchung(gruppe_id: str) -> Sammelbuchung:
+    return service.finde_gruppe(gruppe_id)
 
 
 @router.get("/{buchung_id}", response_model=Buchung)

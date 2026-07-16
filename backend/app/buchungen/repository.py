@@ -8,8 +8,8 @@ from typing import Any
 from app.db import read_connection
 
 _SELECT = (
-    "SELECT b.id, b.raum_id, r.standort_id, b.datum, b.start, b.ende, b.titel, b.notiz "
-    "FROM buchungen b JOIN raeume r ON r.id = b.raum_id"
+    "SELECT b.id, b.raum_id, r.standort_id, b.datum, b.start, b.ende, b.titel, b.notiz, "
+    "b.gruppe_id FROM buchungen b JOIN raeume r ON r.id = b.raum_id"
 )
 
 
@@ -37,6 +37,15 @@ def waehle(buchung_id: str) -> sqlite3.Row | None:
             _SELECT + " WHERE b.id = ?", (buchung_id,)
         ).fetchone()
     return row
+
+
+def waehle_gruppe(gruppe_id: str) -> list[sqlite3.Row]:
+    """Alle Buchungen einer Sammelbuchung (CLVN-028)."""
+    with read_connection() as conn:
+        rows: list[sqlite3.Row] = conn.execute(
+            _SELECT + " WHERE b.gruppe_id = ? ORDER BY r.standort_id, b.start", (gruppe_id,)
+        ).fetchall()
+    return rows
 
 
 def belegungen(raum_ids: list[str]) -> list[sqlite3.Row]:
@@ -89,11 +98,12 @@ def fuege_ein(
     ende: str,
     titel: str,
     notiz: str | None,
+    gruppe_id: str | None = None,
 ) -> None:
     conn.execute(
-        "INSERT INTO buchungen (id, raum_id, datum, start, ende, titel, notiz) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (buchung_id, raum_id, datum, start, ende, titel, notiz),
+        "INSERT INTO buchungen (id, raum_id, datum, start, ende, titel, notiz, gruppe_id) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (buchung_id, raum_id, datum, start, ende, titel, notiz, gruppe_id),
     )
 
 
